@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Film night catalogue</title>
+<meta name="claude:search" content="Soft drifting colour-glow background. Service drop-down menu and poster-style tiles. A filterable list of films streaming in the UK on Netflix, Sky Cinema and the free apps on Sky (BBC iPlayer, ITVX, Channel 4, My5). Filter by service, genre and whether a film is streaming now or arriving this month, search by title, browse a popular-now carousel, or tap Pick for me. Snapshot as of 19 December 2026. Also called a watchlist or what to watch tonight guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow reading column. Filters sit above a plain list; each row is title + meta on the left, service badge on the right. */
+:root {
+  --bg: #F2F4F7;
+  --surface: #FFFFFF;
+  --ink: #151A21;
+  --muted: #566170;
+  --line: #DCE1E8;
+  --accent: #1E3A5F;
+  --on-accent: #FFFFFF;
+  --c-n: #C41E2B;
+  --c-s: #1A63C7;
+  --c-b: #C42D6B;
+  --c-i: #0C7F7A;
+  --c-c: #6B45C4;
+  --c-f: #B86A00;
+  --soon: #8A5A00;
+  --on-svc: #FFFFFF;
+  --glow-a: rgba(30,90,200,.26);
+  --glow-b: rgba(196,45,107,.20);
+  --glow-c: rgba(12,127,122,.18);
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1218; --surface: #161B23; --ink: #E7EBF1; --muted: #9AA5B3; --line: #28303B;
+    --accent: #9CC1F2; --on-accent: #0E1218;
+    --c-n: #FF6B76; --c-s: #6FA8F5; --c-b: #F07AA6; --c-i: #4FCFC8; --c-c: #A98BF0; --c-f: #F0A63F;
+    --soon: #F0B95A;
+    --on-svc: #0E1218;
+    --glow-a: rgba(80,130,255,.38); --glow-b: rgba(240,90,150,.26); --glow-c: rgba(60,200,190,.22);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1218; --surface: #161B23; --ink: #E7EBF1; --muted: #9AA5B3; --line: #28303B;
+  --accent: #9CC1F2; --on-accent: #0E1218;
+  --c-n: #FF6B76; --c-s: #6FA8F5; --c-b: #F07AA6; --c-i: #4FCFC8; --c-c: #A98BF0; --c-f: #F0A63F;
+  --soon: #F0B95A;
+  --on-svc: #0E1218;
+  --glow-a: rgba(80,130,255,.38); --glow-b: rgba(240,90,150,.26); --glow-c: rgba(60,200,190,.22);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body::before { content: ""; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40vmax 40vmax at 15% 10%, var(--glow-a), transparent 70%),
+    radial-gradient(35vmax 35vmax at 90% 35%, var(--glow-b), transparent 70%),
+    radial-gradient(45vmax 45vmax at 30% 95%, var(--glow-c), transparent 70%); }
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1.5px); background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); }
+@media (prefers-reduced-motion: no-preference) {
+  body::before { animation: drift 40s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translate3d(-2vmax, -1vmax, 0); } to { transform: translate3d(2vmax, 2vmax, 0); } }
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 7vw, 40px); line-height: 1.1; margin: 6px 0 8px; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); max-width: 60ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.search { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.search:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--svc); margin-right: 6px; }
+.chip[aria-pressed="true"] .dot { box-shadow: 0 0 0 1.5px var(--on-accent); }
+.dd { position: relative; }
+.ddbtn { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; text-align: left; }
+.ddbtn[aria-expanded="true"] { border-color: var(--accent); }
+.caret { color: var(--muted); transition: transform .15s; }
+.ddbtn[aria-expanded="true"] .caret { transform: rotate(180deg); }
+.ddmenu { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.ddmenu[hidden] { display: none; }
+.opt { display: flex; align-items: center; gap: 10px; width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 0; border-radius: 7px; padding: 9px 10px; cursor: pointer; text-align: left; }
+.opt:hover { background: var(--bg); }
+.opt .tick { margin-left: auto; width: 18px; height: 18px; border: 1.5px solid var(--line); border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: var(--on-accent); }
+.opt[aria-pressed="true"] .tick { background: var(--accent); border-color: var(--accent); }
+.opt[aria-pressed="true"] .tick::after { content: "\2713"; }
+.ddmenu .ddclear { color: var(--muted); font-size: 13px; justify-content: center; border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; }
+.poster { flex: none; width: 52px; aspect-ratio: 2 / 3; border-radius: 6px; padding: 5px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: var(--on-svc); background: linear-gradient(160deg, var(--svc), color-mix(in srgb, var(--svc) 45%, var(--ink))); font-family: var(--font-display); }
+.poster .pt { font-weight: 700; font-size: 9px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.poster .py { font-size: 8px; opacity: .85; font-variant-numeric: tabular-nums; }
+.poster.big { width: 100%; aspect-ratio: 3 / 4; padding: 10px; border-radius: 8px; }
+.poster.big .pt { font-size: 18px; -webkit-line-clamp: 5; }
+.poster.big .py { font-size: 12px; }
+.row .poster { align-self: flex-start; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { flex: 1; font: inherit; font-size: 13px; padding: 8px 6px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.row2 { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+select { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.pick { border: 1px solid var(--accent); border-radius: 10px; padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.pick[hidden] { display: none; }
+.pick .big { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.count { font-size: 13px; color: var(--muted); margin: 0; }
+ul.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.row { display: flex; gap: 12px; justify-content: space-between; padding: 12px 14px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t { font-weight: 600; overflow-wrap: anywhere; }
+.y { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.g { font-size: 13px; color: var(--muted); }
+.n { font-size: 13px; color: var(--muted); }
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--svc); border: 1px solid color-mix(in srgb, var(--svc) 45%, var(--surface)); background: color-mix(in srgb, var(--svc) 10%, var(--surface)); border-radius: 6px; padding: 2px 8px; }
+.tag { font-size: 11px; white-space: nowrap; color: var(--muted); }
+.tag.soon { color: var(--soon); font-weight: 600; }
+.empty { padding: 28px 14px; text-align: center; color: var(--muted); }
+.notes { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
+.notes p { margin: 0; max-width: 68ch; }
+.notes a { color: var(--accent); }
+.mark { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 5px; background: var(--svc); color: var(--on-svc); font: 700 10px/1 var(--font-display); letter-spacing: .02em; }
+.pop { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pophead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h2 { font-family: var(--font-display); font-size: 20px; line-height: 1.2; margin: 0; }
+.nav { display: flex; gap: 6px; }
+.nav button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; }
+.track:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { flex: none; width: min(224px, 72vw); scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card .svcline { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--svc); }
+.card .ct { font-family: var(--font-display); font-weight: 700; font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+.card .why { font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 4px; }
+@media (prefers-reduced-motion: no-preference) { .chip, .btn { transition: background-color .12s; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Snapshot for Saturday 19 December 2026</p>
+    <h1>Film night catalogue</h1>
+    <p class="sub">Films on Netflix, Sky Cinema and the free apps on Sky, in one list.</p>
+  </header>
+
+  <section class="pop" aria-label="Popular right now">
+    <div class="pophead">
+      <h2>Popular right now</h2>
+      <div class="nav">
+        <button type="button" id="prev" aria-label="Previous films">&#8249;</button>
+        <button type="button" id="next" aria-label="Next films">&#8250;</button>
+      </div>
+    </div>
+    <div class="track" id="track" tabindex="0" aria-label="Popular films, scroll sideways"></div>
+    <p class="count">Based on Netflix UK's top 10 for the week to 4 Dec and each service's own most-watched mentions. This is not live viewing data.</p>
+  </section>
+
+  <section class="panel" aria-label="Filters">
+    <input id="q" class="search" type="search" placeholder="Search by title or note" autocomplete="off" aria-label="Search films">
+    <div class="group">
+      <span class="label" id="svclabel">Service</span>
+      <div class="dd" id="dd">
+        <button type="button" class="ddbtn" id="ddbtn" aria-haspopup="true" aria-expanded="false" aria-controls="svc" aria-labelledby="svclabel ddval"><span id="ddval">All services</span><span class="caret" aria-hidden="true">&#9662;</span></button>
+        <div class="ddmenu" id="svc" hidden></div>
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">Availability</span>
+      <div class="seg" id="avail">
+        <button type="button" data-v="all" aria-pressed="true">All</button>
+        <button type="button" data-v="now" aria-pressed="false">Streaming now</button>
+        <button type="button" data-v="soon" aria-pressed="false">Coming soon</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">Genre</span>
+      <div class="chips" id="gen"></div>
+    </div>
+    <div class="row2">
+      <div class="group">
+        <label class="label" for="sort">Sort</label>
+        <select id="sort">
+          <option value="popular">Popular first</option>
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="az">Title A to Z</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="reset">Clear filters</button>
+        <button type="button" class="btn" id="pickbtn">Pick for me</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="pick" id="pick" hidden aria-live="polite"></div>
+
+  <p class="count" id="count" aria-live="polite"></p>
+  <ul class="list" id="list"></ul>
+
+  <section class="notes" aria-label="About this list">
+    <p>Netflix and Sky Cinema entries come from Netflix UK's December list and Sky's December film list, checked on 19 December. Sky lists many back-catalogue films as one group, so sagas such as Rocky and Bourne appear as a single entry.</p>
+    <p>Free apps change fastest. Entries tagged "June list" come from a June roundup and may have left the app since. BBC One Christmas films usually appear on iPlayer after they air, but I could not confirm each one. My5 and the Xumo channels on Sky had very little listing data, so they are thinly covered.</p>
+    <p>Sky Cinema also includes Paramount+ at no extra cost, which is not catalogued here.</p>
+    <p>Sources:
+      <a href="https://www.whats-on-netflix.com/whats-new/uk/whats-coming-to-netflix-uk-in-december-2026/">What's on Netflix UK</a>,
+      <a href="https://www.sky.com/watch/what-to-watch/new-movies-this-month">Sky Cinema December films</a>,
+      <a href="https://www.virginmedia.com/the-edit/movies/best-films-to-stream-free-on-bbc-iplayer-itvx-and-channel-4">Virgin Media free films</a>,
+      <a href="https://www.stylist.co.uk/entertainment/bumper-christmas-tv-guide-2026/1131759">Stylist Christmas TV guide</a>.
+    </p>
+  </section>
+</div>
+
+<script>
+// Fields: title | year | service | genres | when (now/soon) | note | verified (0 = June list)
+var DATA = [
+"Furiosa: A Mad Max Saga|2024|N|Action,Sci-Fi|now|Added 30 Nov",
+"Guarding Stars|2026|N|Christmas,Romance|now|Netflix Original",
+"In a Holidaze|2026|N|Christmas,Romance,Comedy|now|Netflix Original time-loop Christmas rom-com",
+"La Bola Negra|2026|N|Drama,World|now|Spanish epic with Penélope Cruz. Netflix UK's list shows 2 Dec, but one report says US and Canada only, so check",
+"The Gallerist|2026|N|Comedy|now|Natalie Portman and Jenna Ortega in a dark comedy set at Art Basel",
+"Bad Day|2026|N|Comedy,Family|now|Cameron Diaz as a single mother with a chaotic day. Netflix Original",
+"In Waves|2026|N|Animation,Romance|now|Adult animated surf romance. Netflix Original",
+"Proxies|2026|N|Thriller,World|now|Spanish Christmas Eve thriller. Netflix Original",
+"Permafrost|2026|N|Action,Comedy,World|now|Swedish buddy-cop film set at the Nobel ceremony",
+"Give Me Some Sugah|2026|N|Drama|now|Taraji P. Henson opens a bakery. Netflix Original",
+"Ray Gunn|2026|N|Animation,Sci-Fi|now|Brad Bird's retro-futuristic detective story, from 18 Dec",
+"The Champs|2026|N|Comedy,World|now|Italian basketball comedy. Netflix Original",
+"Secrets|2026|N|Thriller,World|now|Indonesian thriller. Netflix Original",
+"Another Disaster Holiday|2026|N|Comedy,World|now|South African comedy. Netflix Original",
+"My Crazy Feminist Girlfriend|2026|N|Romance,Comedy,World|now|Japanese rom-com. Netflix Original",
+"Love Hurts|2025|N|Action,Comedy|now|Added 12 Dec",
+"One of Them Days|2025|N|Comedy|now|Keke Palmer and SZA",
+"Dog Man|2024|N|Animation,Family,Comedy|now|Added 12 Dec",
+"The Watchers|2024|N|Horror,Thriller|now|Dakota Fanning in an Irish forest",
+"Barbarian|2022|N|Horror,Thriller|now|",
+"Nobody|2021|N|Action,Thriller|now|Bob Odenkirk",
+"Tucker and Dale vs. Evil|2010|N|Horror,Comedy|now|",
+"Constantine|2005|N|Action,Horror|now|Keanu Reeves",
+"Mad Max: Fury Road|2015|N|Action,Sci-Fi|now|Added 13 Dec",
+"The Matrix|1999|N|Sci-Fi,Action|now|",
+"The Matrix Reloaded|2003|N|Sci-Fi,Action|now|",
+"300|2007|N|Action|now|",
+"300: Rise of an Empire|2014|N|Action|now|",
+"Pitch Black|2000|N|Sci-Fi,Horror|now|Vin Diesel",
+"The 5th Wave|2016|N|Sci-Fi,Action|now|",
+"Gravity|2013|N|Sci-Fi,Thriller|now|Sandra Bullock and George Clooney",
+"First Man|2018|N|Drama|now|Ryan Gosling as Neil Armstrong",
+"Seven|1995|N|Thriller|now|David Fincher. Added 8 Dec",
+"Runner Runner|2013|N|Thriller|now|",
+"Perfume: The Story of a Murderer|2006|N|Thriller,Drama|now|",
+"Devil in a Blue Dress|1995|N|Thriller,Drama|now|Denzel Washington",
+"Just Mercy|2019|N|Drama|now|Michael B. Jordan",
+"The Fisher King|1991|N|Drama,Comedy|now|Robin Williams and Jeff Bridges",
+"War Room|2015|N|Drama|now|",
+"Going in Style|2017|N|Comedy|now|Morgan Freeman, Michael Caine, Alan Arkin",
+"Road Trip|2000|N|Comedy|now|",
+"Here Comes the Boom|2012|N|Comedy,Action|now|Kevin James",
+"Laws of Attraction|2004|N|Romance,Comedy|now|",
+"Multiplicity|1996|N|Comedy,Sci-Fi|now|Michael Keaton",
+"The Notebook|2004|N|Romance,Drama|now|Added 17 Dec",
+"Short Circuit|1988|N|Comedy,Sci-Fi,Family|now|",
+"The Lego Batman Movie|2017|N|Animation,Family,Action|now|",
+"The Lego Ninjago Movie|2017|N|Animation,Family|now|",
+"Pokémon Detective Pikachu|2019|N|Family,Sci-Fi,Comedy|now|",
+"Willy Wonka & the Chocolate Factory|1971|N|Family,Comedy|now|Gene Wilder",
+"Kung Fu Panda trilogy|2008|N|Animation,Family,Comedy|now|All three films, added 18 Dec",
+"Nanny McPhee and Nanny McPhee and the Big Bang|2005|N|Family,Comedy|now|Added 18 Dec",
+"Papa Zola The Movie|2025|N|Animation,Family,World|now|Malaysian animated adventure",
+"Dr. Seuss' The Grinch|2018|N|Animation,Christmas,Family|now|",
+"How the Grinch Stole Christmas|2000|N|Christmas,Family,Comedy|now|Jim Carrey",
+"Love Actually|2003|N|Christmas,Romance,Comedy|now|Added 3 Dec",
+"The Holiday|2006|N|Christmas,Romance|now|Added 2 Dec",
+"Last Christmas|2019|N|Christmas,Romance|now|Added 11 Dec",
+"The Polar Express|2004|N|Christmas,Animation,Family|now|Added 14 Dec",
+"Almost Christmas|2016|N|Christmas,Comedy|now|",
+"Krampus|2015|N|Christmas,Horror|now|",
+"Fred Claus|2007|N|Christmas,Comedy|now|",
+"Christmas at Mistletoe Manor|2025|N|Christmas,Romance|now|",
+"Christmas in Scotland|2023|N|Christmas,Romance|now|",
+"A Very English Christmas|2023|N|Christmas,Romance|now|",
+"Christmas at the Palace|2018|N|Christmas,Romance|now|",
+"Nativity!|2009|N|Christmas,Family,Comedy|now|Netflix UK says it is streaming now",
+"Klaus|2019|N|Christmas,Animation,Family|now|Netflix Original",
+"That Christmas|2024|N|Christmas,Animation,Family|now|Netflix Original",
+"Carry-On|2024|N|Christmas,Thriller,Action|now|Netflix Original",
+"The Christmas Chronicles|2018|N|Christmas,Family|now|Netflix Original",
+"The Further Mis-Adventures of Cliff Booth|2026|N|Thriller,Drama|soon|From 23 Dec. David Fincher directs Brad Pitt",
+"The Replacement Killers|1998|N|Action|soon|From 23 Dec",
+"Revenge|2026|N|Comedy,World|soon|From 23 Dec. Polish comedy",
+"King Arthur: Legend of the Sword|2017|N|Action,Sci-Fi|soon|From 24 Dec",
+"Mission: Cross 2|2026|N|Action,Comedy,World|soon|From 25 Dec. Korean action comedy",
+"Novocaine|2025|N|Action,Comedy|soon|From 25 Dec. Jack Quaid",
+"How to Train Your Dragon: The Hidden World|2019|N|Animation,Family|soon|From 26 Dec",
+
+"You, Me & Tuscany|2026|S|Romance,Comedy|now|Sky Cinema premiere, 4 Dec",
+"Practical Magic 2|2026|S|Comedy,Sci-Fi|now|Sandra Bullock and Nicole Kidman. Premiere, 11 Dec",
+"The Furious|2026|S|Action|now|Martial arts revenge thriller. Premiere, 18 Dec",
+"Merry Christmas, Aubrey Flint|2026|S|Christmas,Comedy|now|Celia Imrie and Richard E. Grant. Premiere, 18 Dec",
+"Evil Dead Burn|2026|S|Horror|now|Premiere, 10 Dec",
+"I Swear|2025|S|Drama|now|British drama. Premiere, 10 Dec",
+"Ice Cream Man||S|Horror|now|Sky Cinema premiere, 5 Dec",
+"Savage House||S|Thriller|now|On Sky Cinema Premiere from early Dec",
+"David||S|Animation,Family|now|December list",
+"Jackass: Best and Last||S|Comedy|now|December list",
+"Shaun the Sheep: The Beast of Mossy Bottom|2026|S|Animation,Family|soon|Premiere, 22 Dec",
+"Michael|2026|S|Drama|soon|Jaafar Jackson as Michael Jackson. Premiere, 26 Dec",
+"Tinsel Town|2025|S|Christmas,Comedy|now|Kiefer Sutherland and Rebel Wilson. Sky Original",
+"Genie|2023|S|Christmas,Comedy,Family|now|Sky Original",
+"Last Train to Christmas|2021|S|Christmas,Comedy|now|Michael Sheen. Sky Original",
+"A Boy Called Christmas|2021|S|Christmas,Family|now|Sky Original",
+"Silent Night|2023|S|Thriller,Action,Christmas|now|Joel Kinnaman revenge thriller",
+"Prancer: A Christmas Tale|2022|S|Christmas,Family|now|Sky Original",
+"A Christmas Number One|2021|S|Christmas,Romance,Comedy|now|Sky Original",
+"A Grand Biltmore Christmas||S|Christmas|now|December list",
+"Holiday Ever After: A Disney World Wish||S|Christmas|now|December list",
+"Miles to Christmas||S|Christmas|now|December list",
+"Snow Globe Town||S|Christmas|now|December list",
+"An Angel in My Stocking||S|Christmas|now|December list",
+"Noelle Nomads||S|Christmas|now|December list",
+"Hearts All Aglow||S|Christmas|now|December list",
+"Save the Date for Christmas||S|Christmas|now|December list",
+"Back to the Future trilogy|1985|S|Sci-Fi,Comedy,Family|now|All three films, back on Sky from 1 Dec",
+"Bill & Ted's Bogus Journey|1991|S|Comedy,Sci-Fi|now|",
+"Airplane!|1980|S|Comedy|now|",
+"Airplane II: The Sequel|1982|S|Comedy|now|",
+"Ferris Bueller's Day Off|1986|S|Comedy|now|",
+"Dr. Strangelove|1964|S|Comedy|now|Stanley Kubrick",
+"Blades of Glory|2007|S|Comedy|now|",
+"The Bourne films|2002|S|Action,Thriller|now|Identity, Supremacy, Ultimatum, Legacy and Jason Bourne",
+"Tom Clancy's Without Remorse|2021|S|Action,Thriller|now|",
+"Monster Trucks|2016|S|Family,Action|now|",
+"Paddington and Paddington 2|2014|S|Family,Comedy|now|",
+"Peter Pan|2003|S|Family|now|",
+"Sleepless in Seattle|1993|S|Romance|now|",
+"Bee Movie|2007|S|Animation,Family|now|",
+"Bumblebee|2018|S|Action,Sci-Fi|now|",
+"Gladiator|2000|S|Action,Drama|now|",
+"The Hobbit trilogy|2012|S|Sci-Fi,Action|now|All three films",
+"How to Train Your Dragon trilogy|2010|S|Animation,Family|now|All three films",
+"Meet the Parents and Meet the Fockers|2000|S|Comedy|now|",
+"Rocky saga|1976|S|Drama,Action|now|Rocky to Rocky Balboa, six films",
+"The Running Man|1987|S|Action,Sci-Fi|now|",
+"Transformers films|2007|S|Action,Sci-Fi|now|Five films",
+"Vanilla Sky|2001|S|Romance,Thriller|now|",
+"Aeon Flux|2005|S|Sci-Fi,Action|now|",
+"The Croods|2013|S|Animation,Family|now|",
+"Adventures of Tom Thumb and Thumbelina||S|Family|now|December list",
+
+"Nativity!|2009|B|Christmas,Family,Comedy|now|In iPlayer's Christmas collection. Also on BBC One, 24 Dec",
+"White Christmas|1954|B|Christmas,Romance|now|Added after its BBC Four showing on 3 Dec",
+"The Boss Baby|2017|B|Animation,Family,Comedy|soon|BBC One, 24 Dec, 11.15am",
+"Despicable Me 4|2024|B|Animation,Family,Comedy|soon|BBC One, 24 Dec, 1.40pm",
+"Paddington in Peru|2024|B|Family,Comedy|soon|BBC One, 24 Dec, 5.50pm",
+"The Wild Robot|2024|B|Animation,Family,Sci-Fi|soon|BBC One, 25 Dec, 11.45am",
+"Kung Fu Panda 4|2024|B|Animation,Family,Comedy|soon|BBC One, 25 Dec, 1.20pm",
+"The Notebook|2004|B|Romance,Drama|soon|BBC One, 25 Dec, 11.35pm",
+"Paddington 2|2017|B|Family,Comedy|soon|BBC One, 26 Dec, 10.35am",
+"Puss in Boots: The Last Wish|2022|B|Animation,Family,Comedy|soon|BBC One, 26 Dec, 1.55pm",
+"The Sound of Music|1965|B|Family,Romance|soon|BBC One, 26 Dec, 3.25pm",
+"Dog Man|2024|B|Animation,Family,Comedy|soon|BBC One, 27 Dec, 9.50am",
+"How to Train Your Dragon: The Hidden World|2019|B|Animation,Family|soon|BBC One, 31 Dec, 3.40pm",
+"Peter Rabbit 2: The Runaway|2021|B|Family,Comedy|soon|BBC One, 1 Jan, 9.50am",
+"Oliver!|1968|B|Family,Drama|soon|BBC One, 1 Jan, 12.45pm",
+"Wallace & Gromit: Vengeance Most Fowl|2024|B|Animation,Family,Comedy|soon|BBC One, 1 Jan, 4.40pm",
+"Defiance|2008|B|Action,Drama|now|Daniel Craig|0",
+"The Nice Guys|2016|B|Comedy,Thriller|now|Russell Crowe and Ryan Gosling|0",
+"Halloween|1978|B|Horror|now|John Carpenter|0",
+"The Book of Life|2014|B|Animation,Family|now||0",
+"Minions: The Rise of Gru|2022|B|Animation,Family,Comedy|now||0",
+"Aftersun|2022|B|Drama|now|Paul Mescal|0",
+"Are You There God? It's Me, Margaret|2023|B|Drama,Family|now|Rachel McAdams|0",
+"The End We Start From|2023|B|Drama,Sci-Fi|now|Jodie Comer|0",
+"Arthur the King|2024|B|Drama,Family|now|Mark Wahlberg and a stray dog|0",
+"Everything Went Fine|2021|B|Drama,World|now|French drama|0",
+"Scrapper|2023|B|Comedy,Drama|now|British debut feature|0",
+"What's Up, Doc?|1972|B|Comedy|now|Barbra Streisand|0",
+
+"Barbie|2023|I|Comedy,Family|now|Free-to-air premiere, added 8 Dec",
+"Fight Club|1999|I|Thriller,Drama|now|Added 7 Dec",
+"Prisoners|2013|I|Thriller,Drama|now|Added 2 Dec",
+"Apollo 13|1995|I|Drama|now|Added 8 Dec",
+"Red One|2024|I|Christmas,Action,Comedy|now|Added 8 Dec",
+"Elf|2003|I|Christmas,Comedy,Family|now|Also on ITV1, 19 Dec, 4.45pm",
+"Santa Claus: The Movie|1985|I|Christmas,Family|now|In ITV's Christmas line-up",
+"Harry Potter films|2001|I|Family,Sci-Fi|now|All eight films across Christmas",
+"Love Actually|2003|I|Christmas,Romance,Comedy|soon|ITV1, 24 Dec, in ITVX's Christmas line-up",
+"The Polar Express|2004|I|Christmas,Animation,Family|soon|ITV1, 24 Dec, in ITVX's Christmas line-up",
+"Homefront|2013|I|Action,Thriller|now|Jason Statham|0",
+"Under Siege|1992|I|Action|now|Steven Seagal|0",
+"Baywatch|2017|I|Action,Comedy|now||0",
+"Ricky Stanicky|2024|I|Comedy|now|Zac Efron and John Cena|0",
+"Godzilla v Kong|2021|I|Action,Sci-Fi|now||0",
+"The Bad Guys|2022|I|Animation,Family,Comedy|now||0",
+"Flushed Away|2006|I|Animation,Family,Comedy|now||0",
+"Kung Fu Panda 3|2016|I|Animation,Family|now||0",
+"Amélie|2001|I|Romance,Comedy,World|now|French classic|0",
+"Some Like It Hot|1959|I|Comedy|now|Billy Wilder|0",
+
+"Home Alone trilogy|1990|C|Christmas,Comedy,Family|now|Home Alone on C4, 24 Dec, 5.45pm. Home Alone 3 on 26 Dec, 2.20pm",
+"Hot Fuzz|2007|C|Comedy,Action|now|C4 broadcast, 25 Dec, 11.25pm",
+"The Snowman|1982|C|Christmas,Animation,Family|now|",
+"Scrooged|1988|C|Christmas,Comedy|now|",
+"Heat|1995|C|Thriller,Action|now|",
+"Eileen|2023|C|Thriller,Drama|now|Listed on Channel 4 from 20 Nov",
+"Infinity Pool|2023|C|Horror,Thriller|now|Listed on Channel 4 from 21 Nov",
+"Boiling Point|2021|C|Drama|now|Listed on Channel 4 from 22 Nov",
+"Spencer|2021|C|Drama|now|Kristen Stewart as Princess Diana|0",
+"The Equalizer 3|2023|C|Action,Thriller|now|Denzel Washington|0",
+"Wrath of Man|2021|C|Action,Thriller|now|Jason Statham and Guy Ritchie|0",
+"The Beautiful Game|2024|C|Drama,Comedy|now|Bill Nighy|0",
+"The Woman King|2022|C|Action,Drama|now|Viola Davis|0",
+"Monolith|2023|C|Thriller,Sci-Fi|now||0",
+"Nope|2022|C|Horror,Sci-Fi|now|Jordan Peele|0",
+"Sleep|2023|C|Horror,World|now|Korean horror|0",
+"All of Us Strangers|2023|C|Drama,Romance|now|Andrew Scott and Paul Mescal|0",
+"Empire of Light|2022|C|Drama|now|Olivia Colman|0",
+"The Last Tree|2019|C|Drama|now|British drama|0",
+"Charade|1963|C|Thriller,Romance|now|Audrey Hepburn and Cary Grant|0",
+"East Is East|1999|C|Comedy,Drama|now|British-Pakistani family comedy|0",
+
+"The Railway Children Return|2022|F|Family,Drama|now|Added to My5 over the festive period"
+].map(function (l) {
+  var p = l.split("|");
+  var g = p[3] ? p[3].split(",") : [];
+  var y = p[1] ? +p[1] : 0;
+  if (y && y <= 1989) g.push("Classic");
+  return { t: p[0], y: y, s: p[2], g: g, w: p[4], n: p[5] || "", v: p[6] === "0" ? 0 : 1 };
+});
+
+var SVC = {
+  N: { name: "Netflix", v: "--c-n" }, S: { name: "Sky Cinema", v: "--c-s" },
+  B: { name: "BBC iPlayer", v: "--c-b" }, I: { name: "ITVX", v: "--c-i" },
+  C: { name: "Channel 4", v: "--c-c" }, F: { name: "My5", v: "--c-f" }
+};
+var GEN = [
+  ["Action", "Action"], ["Animation", "Animation"], ["Comedy", "Comedy"], ["Christmas", "Christmas"],
+  ["Drama", "Drama"], ["Family", "Family"], ["Horror", "Horror"], ["Romance", "Romance"],
+  ["Sci-Fi", "Sci-fi & fantasy"], ["Thriller", "Thriller & crime"], ["World", "World cinema"], ["Classic", "Classics (pre-1990)"]
+];
+var GENLABEL = {}; GEN.forEach(function (g) { GENLABEL[g[0]] = g[1]; });
+
+var MARK = { N: "N", S: "SC", B: "iP", I: "ITV", C: "C4", F: "M5" };
+function markHtml(k) { return '<span class="mark" aria-hidden="true">' + MARK[k] + "</span>"; }
+// Ordered by popularity. Reasons come from the sources named under the carousel.
+var POP = [
+  ["Dr. Seuss' The Grinch", "N", "No. 1 film on Netflix UK, week to 4 Dec"],
+  ["Guarding Stars", "N", "No. 4 on Netflix UK that week"],
+  ["You, Me & Tuscany", "S", "One of Sky Cinema's most-watched since 4 Dec"],
+  ["Barbie", "I", "ITVX's headline Christmas premiere"],
+  ["The Further Mis-Adventures of Cliff Booth", "N", "Netflix's biggest film of the season"],
+  ["Furiosa: A Mad Max Saga", "N", "No. 10 on Netflix UK that week"],
+  ["Evil Dead Burn", "S", "This month's big horror premiere"],
+  ["Red One", "I", "Among ITVX's most-watched festive films"],
+  ["In a Holidaze", "N", "No. 9 on Netflix UK that week"],
+  ["Fight Club", "I", "Among ITVX's most-watched films"],
+  ["Practical Magic 2", "S", "Sky Cinema's 11 Dec headline premiere"],
+  ["How the Grinch Stole Christmas", "N", "No. 8 on Netflix UK that week"],
+  ["Ray Gunn", "N", "Brad Bird's long-awaited film, from 18 Dec"],
+  ["I Swear", "S", "Highly rated British drama on Sky Cinema"],
+  ["Michael", "S", "Sky Cinema's Boxing Day premiere"]
+];
+var POPIDX = {};
+POP.forEach(function (p, i) { POPIDX[p[0] + "|" + p[1]] = i; });
+function rank(f) { var r = POPIDX[f.t + "|" + f.s]; return r === undefined ? 999 : r; }
+
+var state = { svc: {}, gen: {}, avail: "all", q: "", sort: "popular" };
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+function buildChips() {
+  $("svc").innerHTML = Object.keys(SVC).map(function (k) {
+    return '<button type="button" class="opt" data-k="' + k + '" aria-pressed="false" style="--svc:var(' + SVC[k].v + ')">' + markHtml(k) + SVC[k].name + '<span class="tick" aria-hidden="true"></span></button>';
+  }).join("") + '<button type="button" class="opt ddclear" id="ddclear">Show all services</button>';
+  $("gen").innerHTML = GEN.map(function (g) {
+    return '<button type="button" class="chip" data-k="' + g[0] + '" aria-pressed="false">' + g[1] + "</button>";
+  }).join("");
+}
+
+function filtered() {
+  var q = state.q.trim().toLowerCase();
+  var sk = Object.keys(state.svc), gk = Object.keys(state.gen);
+  var out = DATA.filter(function (f) {
+    if (sk.length && !state.svc[f.s]) return false;
+    if (state.avail !== "all" && f.w !== state.avail) return false;
+    if (gk.length && !f.g.some(function (x) { return state.gen[x]; })) return false;
+    if (q && (f.t + " " + f.n).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  out.sort(function (a, b) {
+    if (state.sort === "popular") { var ra = rank(a), rb = rank(b); if (ra !== rb) return ra - rb; return (b.y || 0) - (a.y || 0) || a.t.localeCompare(b.t); }
+    if (state.sort === "az") return a.t.localeCompare(b.t);
+    if (state.sort === "old") return (a.y || 9999) - (b.y || 9999) || a.t.localeCompare(b.t);
+    return (b.y || 0) - (a.y || 0) || a.t.localeCompare(b.t);
+  });
+  return out;
+}
+
+function genText(f) {
+  return f.g.filter(function (x) { return x !== "Classic"; }).map(function (x) { return GENLABEL[x].replace(" (pre-1990)", ""); }).join(" · ");
+}
+function whenText(f) { return f.w === "soon" ? "Coming soon" : "Streaming now"; }
+
+function posterHtml(f, big) {
+  return '<div class="poster' + (big ? " big" : "") + '" style="--svc:var(' + SVC[f.s].v + ')" aria-hidden="true"><span class="pt">' + esc(f.t) + '</span><span class="py">' + (f.y || "") + "</span></div>";
+}
+
+function rowHtml(f) {
+  var s = SVC[f.s];
+  var meta = genText(f);
+  var tag = f.w === "soon" ? '<span class="tag soon">Coming soon</span>' : (f.v ? "" : '<span class="tag" title="From a June 2026 roundup, may have rotated off">June list</span>');
+  return '<li class="row">' + posterHtml(f) + '<div class="main" style="flex:1"><div class="t">' + esc(f.t) + (f.y ? '<span class="y">' + f.y + "</span>" : "") + "</div>" +
+    (meta ? '<div class="g">' + esc(meta) + "</div>" : "") +
+    (f.n ? '<div class="n">' + esc(f.n) + "</div>" : "") + "</div>" +
+    '<div class="side"><span class="badge" style="--svc:var(' + s.v + ')">' + markHtml(f.s) + s.name + "</span>" + tag + "</div></li>";
+}
+
+function render() {
+  var list = filtered();
+  $("count").textContent = "Showing " + list.length + " of " + DATA.length + " titles";
+  $("list").innerHTML = list.length ? list.map(rowHtml).join("") : '<li class="empty">Nothing matches those filters. Clear a filter or change the search.</li>';
+}
+
+function sync() {
+  Array.prototype.forEach.call(document.querySelectorAll("#svc .opt[data-k]"), function (b) { b.setAttribute("aria-pressed", state.svc[b.dataset.k] ? "true" : "false"); });
+  var sel = Object.keys(state.svc);
+  $("ddval").textContent = !sel.length ? "All services" : sel.map(function (k) { return SVC[k].name; }).join(", ");
+  Array.prototype.forEach.call(document.querySelectorAll("#gen .chip"), function (b) { b.setAttribute("aria-pressed", state.gen[b.dataset.k] ? "true" : "false"); });
+  Array.prototype.forEach.call(document.querySelectorAll("#avail button"), function (b) { b.setAttribute("aria-pressed", b.dataset.v === state.avail ? "true" : "false"); });
+  render();
+}
+
+function toggle(map, k) { if (map[k]) delete map[k]; else map[k] = true; }
+
+buildChips();
+function ddOpen(o) { $("svc").hidden = !o; $("ddbtn").setAttribute("aria-expanded", o ? "true" : "false"); }
+$("ddbtn").addEventListener("click", function () { ddOpen($("svc").hidden); });
+$("svc").addEventListener("click", function (e) {
+  var b = e.target.closest(".opt"); if (!b) return;
+  if (b.id === "ddclear") { state.svc = {}; ddOpen(false); } else { toggle(state.svc, b.dataset.k); }
+  sync();
+});
+document.addEventListener("click", function (e) { if (!$("dd").contains(e.target)) ddOpen(false); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("svc").hidden) { ddOpen(false); $("ddbtn").focus(); } });
+$("gen").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (b) { toggle(state.gen, b.dataset.k); sync(); } });
+$("avail").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.avail = b.dataset.v; sync(); } });
+$("q").addEventListener("input", function (e) { state.q = e.target.value; render(); });
+$("sort").addEventListener("change", function (e) { state.sort = e.target.value; render(); });
+$("reset").addEventListener("click", function () {
+  state.svc = {}; state.gen = {}; state.avail = "all"; state.q = ""; $("q").value = ""; $("pick").hidden = true; sync();
+});
+$("pickbtn").addEventListener("click", function () {
+  var list = filtered(), box = $("pick");
+  box.hidden = false;
+  if (!list.length) { box.innerHTML = "<div>Nothing to pick from. Loosen a filter first.</div>"; return; }
+  var f = list[Math.floor(Math.random() * list.length)], s = SVC[f.s];
+  box.innerHTML = '<span class="label">Tonight\'s pick</span><div class="big">' + esc(f.t) + (f.y ? ' <span class="y">' + f.y + "</span>" : "") + "</div>" +
+    '<div class="g">' + esc(genText(f)) + "</div>" +
+    '<div><span class="badge" style="--svc:var(' + s.v + ')">' + markHtml(f.s) + s.name + "</span> <span class=\"tag" + (f.w === "soon" ? " soon" : "") + '">' + whenText(f) + "</span></div>" +
+    (f.n ? '<div class="n">' + esc(f.n) + "</div>" : "") +
+    '<div><button type="button" class="btn ghost" id="again">Pick another</button></div>';
+  $("again").addEventListener("click", function () { $("pickbtn").click(); });
+});
+function buildPop() {
+  $("track").innerHTML = POP.map(function (p) {
+    var f = DATA.filter(function (x) { return x.t === p[0] && x.s === p[1]; })[0];
+    if (!f) return "";
+    var s = SVC[f.s];
+    return '<article class="card" style="--svc:var(' + s.v + ')">' + posterHtml(f, true) + '<div class="svcline">' + markHtml(f.s) + s.name + (f.w === "soon" ? " · coming soon" : "") + "</div>" +
+      '<div class="ct">' + esc(f.t) + "</div>" +
+      '<div class="g">' + esc(genText(f)) + "</div>" +
+      '<div class="why">' + esc(p[2]) + "</div></article>";
+  }).join("");
+}
+function slide(dir) {
+  var t = $("track"), calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  t.scrollBy({ left: dir * Math.max(200, t.clientWidth * 0.85), behavior: calm ? "auto" : "smooth" });
+}
+$("prev").addEventListener("click", function () { slide(-1); });
+$("next").addEventListener("click", function () { slide(1); });
+$("track").addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") { e.preventDefault(); slide(1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); slide(-1); }
+});
+buildPop();
+sync();
+</script>
+
+</body>
+</html>
